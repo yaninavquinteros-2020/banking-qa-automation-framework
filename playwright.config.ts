@@ -33,7 +33,12 @@ export default defineConfig({
       name: 'ui-chromium',
       testMatch: /ui\/.*\.spec\.ts/,
       // PW_CHANNEL=chrome permite usar el Chrome instalado en la máquina en vez del navegador de Playwright.
-      use: { ...devices['Desktop Chrome'], channel: process.env.PW_CHANNEL || undefined },
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: process.env.PW_CHANNEL || undefined,
+        // SLOWMO=800 frena cada acción 800 ms: útil para mostrar los tests en vivo (demo, entrevista).
+        launchOptions: { slowMo: Number(process.env.SLOWMO ?? 0) },
+      },
     },
   ],
   // Playwright levanta el banco demo antes de los tests, con una base de datos limpia.

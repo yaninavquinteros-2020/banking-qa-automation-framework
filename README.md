@@ -81,6 +81,7 @@ npm run test:api      # API only
 npm run test:ui       # UI only
 npm run test:smoke    # tests tagged @smoke
 npm run report        # open the HTML report
+npm run demo          # watch the UI tests run slowly in a real browser
 npm run bank          # run the demo bank manually → http://localhost:3000 (user: demo / demo123)
 ```
 

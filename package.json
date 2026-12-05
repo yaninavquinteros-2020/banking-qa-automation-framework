@@ -13,7 +13,8 @@
     "test:smoke": "playwright test --grep @smoke",
     "report": "playwright show-report",
     "test:eval": "playwright test --project=ai-evals",
-    "test:eval:claude": "cross-env ASSISTANT_MODE=claude playwright test --project=ai-evals"
+    "test:eval:claude": "cross-env ASSISTANT_MODE=claude playwright test --project=ai-evals",
+    "demo": "cross-env SLOWMO=800 playwright test --project=ui-chromium --headed --workers=1"
   },
   "author": "",
   "license": "ISC",
