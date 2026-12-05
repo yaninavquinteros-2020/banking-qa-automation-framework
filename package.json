@@ -4,7 +4,7 @@
   "description": "Framework de automatizaci\u00f3n QA para dominio bancario: Playwright + TypeScript, API, UI, SQL y CI gates",
   "scripts": {
     "bank": "node demo-bank/server.js",
-    "bank:test": "rm -f .data/test-bank.db* && TEST_MODE=true ASSISTANT_MODE=${ASSISTANT_MODE:-mock} DB_PATH=.data/test-bank.db node --no-warnings demo-bank/server.js",
+    "bank:test": "node --no-warnings demo-bank/start-test.js",
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:api": "playwright test --project=api",
@@ -13,13 +13,14 @@
     "test:smoke": "playwright test --grep @smoke",
     "report": "playwright show-report",
     "test:eval": "playwright test --project=ai-evals",
-    "test:eval:claude": "ASSISTANT_MODE=claude playwright test --project=ai-evals"
+    "test:eval:claude": "cross-env ASSISTANT_MODE=claude playwright test --project=ai-evals"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.20.7",
+    "cross-env": "^7.0.3",
     "typescript": "^7.0.2"
   },
   "type": "module",
