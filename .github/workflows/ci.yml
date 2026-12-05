@@ -1,0 +1,92 @@
+# Pipeline de calidad con "gates" (puertas): cada etapa solo corre si la anterior pasó.
+# Orden: lo más barato y rápido primero, para dar feedback en segundos.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Gate 1: el código compila y no hay errores de tipos.
+  static-checks:
+    name: Gate 1 · Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+
+  # Gate 2: tests de API y BD (rápidos, sin navegador). Si fallan, no gastamos minutos en UI.
+  api-db-tests:
+    name: Gate 2 · API + BD
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright test --project=api --project=db
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: report-api-db
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # Gate 3: tests end-to-end de UI en navegador real.
+  ui-tests:
+    name: Gate 3 · UI (Chromium)
+    needs: api-db-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=ui-chromium
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: report-ui
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # Gate 4: detector de flaky tests. Un test que pasó solo tras reintentar NO bloquea,
+  # pero queda visible en el resumen del pipeline para tratarlo (ver README).
+  quality-summary:
+    name: Gate 4 · Resumen de calidad
+    needs: [api-db-tests, ui-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: reports }
+      - name: Publicar resumen en el pipeline
+        run: |
+          {
+            echo "## Resumen de calidad"
+            echo ""
+            echo "| Suite | Resultado |"
+            echo "|---|---|"
+            echo "| API + BD | ${{ needs.api-db-tests.result }} |"
+            echo "| UI | ${{ needs.ui-tests.result }} |"
+            echo ""
+            echo "Los tests marcados como *flaky* aparecen en el reporte HTML (artefactos report-*)."
+          } >> "$GITHUB_STEP_SUMMARY"

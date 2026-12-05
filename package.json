@@ -1,0 +1,28 @@
+{
+  "name": "banking-qa-automation-framework",
+  "version": "1.0.0",
+  "description": "Framework de automatización QA para dominio bancario: Playwright + TypeScript, API, UI, SQL y CI gates",
+  "scripts": {
+    "bank": "node demo-bank/server.js",
+    "bank:test": "rm -f .data/test-bank.db* && TEST_MODE=true DB_PATH=.data/test-bank.db node --no-warnings demo-bank/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:db": "playwright test --project=db",
+    "test:ui": "playwright test --project=ui-chromium",
+    "test:smoke": "playwright test --grep @smoke",
+    "report": "playwright show-report"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}
