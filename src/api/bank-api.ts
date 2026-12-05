@@ -1,8 +1,8 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 
-// Cliente de API tipado. Los tests hablan con este cliente, no con URLs sueltas:
-// si cambia un endpoint, se corrige en UN solo lugar.
-export type Account = { id: number; iban: string; type: 'CHECKING' | 'SAVINGS'; currency: string; balance: number };
+// Typed API client. Tests talk to this client, never to raw URLs:
+// if an endpoint changes, it's fixed in ONE place.
+export type Account = { id: number; accountNumber: string; type: 'CHECKING' | 'SAVINGS'; currency: string; balance: number };
 export type Transfer = { id: number; fromAccountId: number; toAccountId: number; amount: number; description: string | null; status: string; createdAt: string };
 export type TransferRequest = { fromAccountId: number; toAccountId: number; amount: number; description?: string };
 export type ApiError = { error: { code: string; message: string } };
@@ -22,7 +22,7 @@ export class BankApi {
     return res;
   }
 
-  /** Cambia el token a mano (útil para probar tokens inválidos). */
+  /** Sets the token manually (useful to test invalid tokens). */
   useToken(token: string | undefined) {
     this.token = token;
     return this;

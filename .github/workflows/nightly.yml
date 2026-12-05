@@ -1,4 +1,4 @@
-# Corrida nocturna: repite cada test 5 veces para cazar flaky tests ANTES de que molesten en los PR.
+# Nightly run: repeats every test 5 times to catch flaky tests BEFORE they hit pull requests.
 name: Nightly flaky hunt
 
 on:
@@ -21,8 +21,8 @@ jobs:
         if: ${{ failure() }}
         with: { name: nightly-report, path: playwright-report/, retention-days: 7 }
 
-  # Evals con IA real (Claude). Solo corre si el repo tiene el secreto ANTHROPIC_API_KEY.
-  # Mide si un cambio de prompt o de modelo empeoró la seguridad o la calidad del asistente.
+  # Evals against the real model (Claude). Runs only if the repo has an ANTHROPIC_API_KEY secret.
+  # Detects whether a prompt or model change made the assistant less safe or less accurate.
   ai-evals-real-model:
     runs-on: ubuntu-latest
     timeout-minutes: 20

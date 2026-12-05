@@ -1,5 +1,5 @@
-# Pipeline de calidad con "gates" (puertas): cada etapa solo corre si la anterior pasó.
-# Orden: lo más barato y rápido primero, para dar feedback en segundos.
+# Quality pipeline with gates: each stage runs only if the previous one passed.
+# Order: cheapest and fastest first, so feedback arrives in seconds.
 name: CI
 
 on:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Gate 1: el código compila y no hay errores de tipos.
+  # Gate 1: the code compiles with no type errors.
   static-checks:
     name: Gate 1 · Typecheck
     runs-on: ubuntu-latest
@@ -25,11 +25,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
-  # Gate 2: tests de API y BD (rápidos, sin navegador). Si fallan, no gastamos minutos en UI.
+  # Gate 2: API, DB and AI eval tests (fast, no browser). If they fail, we don't spend minutes on UI.
   api-db-tests:
-    name: Gate 2 · API + BD + Evals IA (${{ matrix.os }})
+    name: Gate 2 · API + DB + AI evals (${{ matrix.os }})
     needs: static-checks
-    # Corre en Linux y Windows: el framework tiene que funcionar en la máquina de cualquier QA.
+    # Runs on Linux and Windows: the framework must work on any engineer's machine.
     strategy:
       fail-fast: false
       matrix:
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      # Las evals corren en modo simulado (gratis y deterministas). La versión con IA real está en nightly.yml.
+      # Evals run against the mock assistant here (free, deterministic). Real-model evals live in nightly.yml.
       - run: npx playwright test --project=api --project=db --project=ai-evals
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -52,7 +52,7 @@ jobs:
             test-results/
           retention-days: 14
 
-  # Gate 3: tests end-to-end de UI en navegador real.
+  # Gate 3: end-to-end UI tests in a real browser.
   ui-tests:
     name: Gate 3 · UI (Chromium)
     needs: api-db-tests
@@ -74,25 +74,25 @@ jobs:
             test-results/
           retention-days: 14
 
-  # Gate 4: detector de flaky tests. Un test que pasó solo tras reintentar NO bloquea,
-  # pero queda visible en el resumen del pipeline para tratarlo (ver README).
+  # Gate 4: quality summary. A test that passed only after a retry does NOT block,
+  # but it stays visible in the HTML report so it gets fixed (see README).
   quality-summary:
-    name: Gate 4 · Resumen de calidad
+    name: Gate 4 · Quality summary
     needs: [api-db-tests, ui-tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { path: reports }
-      - name: Publicar resumen en el pipeline
+      - name: Publish summary
         run: |
           {
-            echo "## Resumen de calidad"
+            echo "## Quality summary"
             echo ""
-            echo "| Suite | Resultado |"
+            echo "| Suite | Result |"
             echo "|---|---|"
-            echo "| API + BD + Evals IA | ${{ needs.api-db-tests.result }} |"
+            echo "| API + DB + AI evals | ${{ needs.api-db-tests.result }} |"
             echo "| UI | ${{ needs.ui-tests.result }} |"
             echo ""
-            echo "Los tests marcados como *flaky* aparecen en el reporte HTML (artefactos report-*)."
+            echo "Tests marked as *flaky* are listed in the HTML report (report-* artifacts)."
           } >> "$GITHUB_STEP_SUMMARY"

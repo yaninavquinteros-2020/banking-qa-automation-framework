@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 
-// Page Object: encapsula CÓMO se interactúa con la pantalla.
-// Los tests describen QUÉ hace el usuario. Si cambia el HTML, se toca solo este archivo.
+// Page Object: encapsulates HOW to interact with a screen.
+// Tests describe WHAT the user does. If the HTML changes, only this file changes.
 export class LoginPage {
   readonly username: Locator;
   readonly password: Locator;
@@ -9,9 +9,9 @@ export class LoginPage {
   readonly error: Locator;
 
   constructor(private readonly page: Page) {
-    this.username = page.getByLabel('Usuario');
-    this.password = page.getByLabel('Contraseña');
-    this.submit = page.getByRole('button', { name: 'Entrar' });
+    this.username = page.getByLabel('Username');
+    this.password = page.getByLabel('Password');
+    this.submit = page.getByRole('button', { name: 'Sign in' });
     this.error = page.getByTestId('login-error');
   }
 

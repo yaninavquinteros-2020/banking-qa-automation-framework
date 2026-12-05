@@ -1,5 +1,5 @@
-// Capa de datos del banco demo. SQLite (node:sqlite, sin dependencias nativas).
-// Decisión: el dinero se guarda en CENTAVOS (enteros) para evitar errores de punto flotante.
+// Data layer for the demo bank. SQLite via node:sqlite (no native dependencies).
+// Design decision: money is stored in integer CENTS to avoid floating-point errors.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -7,7 +7,7 @@ import { dirname } from 'node:path';
 export function openDb(path) {
   mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL;'); // permite que los tests lean mientras la app escribe
+  db.exec('PRAGMA journal_mode = WAL;'); // lets tests read while the app writes
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -23,9 +23,9 @@ export function openDb(path) {
     CREATE TABLE IF NOT EXISTS accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id),
-      iban TEXT UNIQUE NOT NULL,
+      account_number TEXT UNIQUE NOT NULL,
       type TEXT NOT NULL CHECK (type IN ('CHECKING','SAVINGS')),
-      currency TEXT NOT NULL DEFAULT 'EUR',
+      currency TEXT NOT NULL DEFAULT 'USD',
       balance_cents INTEGER NOT NULL CHECK (balance_cents >= 0)
     );
     CREATE TABLE IF NOT EXISTS transfers (
@@ -38,7 +38,7 @@ export function openDb(path) {
       status TEXT NOT NULL DEFAULT 'COMPLETED',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    -- Libro contable de doble partida: cada transferencia genera un débito y un crédito.
+    -- Double-entry ledger: every transfer creates one debit and one credit.
     CREATE TABLE IF NOT EXISTS ledger_entries (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       transfer_id INTEGER NOT NULL REFERENCES transfers(id),

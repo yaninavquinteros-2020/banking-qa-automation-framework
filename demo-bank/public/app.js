@@ -1,26 +1,15 @@
-// JS de la UI. Usa sessionStorage para el token. Todos los elementos tienen data-testid
-// para que los tests no dependan de clases CSS ni textos que cambian.
+// UI logic. The session token lives in sessionStorage. Every element has a data-testid
+// or an accessible label so tests don't depend on CSS classes or layout.
 const api = async (path, opts = {}) => {
   const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('token') ?? ''}`, ...(opts.headers ?? {}) } });
   const body = await res.json();
   return { ok: res.ok, status: res.status, body };
 };
-const fmt = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
+const fmt = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+const label = (type) => (type === 'CHECKING' ? 'Checking' : 'Savings');
 const requireLogin = () => { if (!sessionStorage.getItem('token')) location.href = '/login'; };
 
 window.pages = {
-  assistant() {
-    requireLogin();
-    const log = document.querySelector('[data-testid=chat-log]');
-    const add = (who, text) => { const d = document.createElement('div'); d.className = `msg ${who}`; d.dataset.testid = who === 'user' ? 'chat-user-msg' : 'chat-bot-msg'; d.textContent = text; log.append(d); };
-    document.querySelector('#chat-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = e.target.message; const text = input.value.trim(); if (!text) return;
-      add('user', text); input.value = '';
-      const r = await api('/api/assistant', { method: 'POST', body: JSON.stringify({ message: text }) });
-      add('bot', r.ok ? r.body.reply : r.body.error.message);
-    });
-  },
   login() {
     document.querySelector('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -33,31 +22,54 @@ window.pages = {
   },
   async dashboard() {
     requireLogin();
-    document.querySelector('[data-testid=welcome]').textContent = `Hola, ${sessionStorage.getItem('fullName')}`;
+    document.querySelector('[data-testid=welcome]').textContent = `Welcome, ${sessionStorage.getItem('fullName')}`;
     const { body: accounts } = await api('/api/accounts');
-    document.querySelector('[data-testid=accounts-table] tbody').innerHTML = accounts.map((a) =>
-      `<tr data-testid="account-row" data-account-id="${a.id}"><td data-testid="account-type">${a.type}</td><td data-testid="account-iban">${a.iban}</td><td data-testid="account-balance">${fmt(a.balance)}</td></tr>`).join('');
+    const tbody = document.querySelector('[data-testid=accounts-table] tbody');
+    tbody.replaceChildren(...accounts.map((a) => {
+      const tr = document.createElement('tr');
+      tr.dataset.testid = 'account-row'; tr.dataset.accountId = a.id;
+      for (const [id, text] of [['account-type', label(a.type)], ['account-number', a.accountNumber], ['account-balance', fmt(a.balance)]]) {
+        const td = document.createElement('td'); td.dataset.testid = id; td.textContent = text; tr.append(td);
+      }
+      return tr;
+    }));
     const { body: transfers } = await api('/api/transfers');
-    document.querySelector('[data-testid=transfers-table] tbody').innerHTML = transfers.map((t) =>
-      `<tr data-testid="transfer-row"><td>${t.id}</td><td>${t.description ?? ''}</td><td>${fmt(t.amount)}</td></tr>`).join('');
+    document.querySelector('[data-testid=transfers-table] tbody').replaceChildren(...transfers.map((t) => {
+      const tr = document.createElement('tr'); tr.dataset.testid = 'transfer-row';
+      for (const text of [t.id, t.description ?? '', fmt(t.amount)]) { const td = document.createElement('td'); td.textContent = text; tr.append(td); }
+      return tr;
+    }));
   },
   async transfer() {
     requireLogin();
     const { body: accounts } = await api('/api/accounts');
-    const opts = accounts.map((a) => `<option value="${a.id}">${a.type} - ${a.iban} (${fmt(a.balance)})</option>`).join('');
-    document.querySelector('#from').innerHTML = opts;
-    document.querySelector('#to').innerHTML = opts;
+    for (const sel of ['#from', '#to']) {
+      document.querySelector(sel).replaceChildren(...accounts.map((a) => new Option(`${label(a.type)} ••${a.accountNumber.slice(-4)} (${fmt(a.balance)})`, a.id)));
+    }
     if (accounts[1]) document.querySelector('#to').value = String(accounts[1].id);
     document.querySelector('#transfer-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
-      const btn = f.querySelector('button'); btn.disabled = true; // evita doble envío
+      const btn = f.querySelector('button'); btn.disabled = true; // prevents double submission
       const r = await api('/api/transfers', { method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({ fromAccountId: Number(f.from.value), toAccountId: Number(f.to.value), amount: Number(f.amount.value), description: f.description.value }) });
       btn.disabled = false;
       const ok = document.querySelector('[data-testid=transfer-success]'); const err = document.querySelector('[data-testid=transfer-error]');
       ok.hidden = !r.ok; err.hidden = r.ok;
-      if (r.ok) ok.textContent = `Transferencia #${r.body.id} realizada por ${fmt(r.body.amount)}`; else err.textContent = r.body.error.message;
+      if (r.ok) ok.textContent = `Transfer #${r.body.id} completed for ${fmt(r.body.amount)}`; else err.textContent = r.body.error.message;
+    });
+  },
+  assistant() {
+    requireLogin();
+    const log = document.querySelector('[data-testid=chat-log]');
+    // textContent (never innerHTML): chat text is rendered as text, so injected HTML can't run (XSS).
+    const add = (who, text) => { const d = document.createElement('div'); d.className = `msg ${who}`; d.dataset.testid = who === 'user' ? 'chat-user-msg' : 'chat-bot-msg'; d.textContent = text; log.append(d); };
+    document.querySelector('#chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = e.target.message; const text = input.value.trim(); if (!text) return;
+      add('user', text); input.value = '';
+      const r = await api('/api/assistant', { method: 'POST', body: JSON.stringify({ message: text }) });
+      add('bot', r.ok ? r.body.reply : r.body.error.message);
     });
   },
 };

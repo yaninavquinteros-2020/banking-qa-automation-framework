@@ -5,12 +5,14 @@ export class DashboardPage {
   readonly accountRows: Locator;
   readonly transferRows: Locator;
   readonly newTransferLink: Locator;
+  readonly assistantLink: Locator;
 
   constructor(private readonly page: Page) {
     this.welcome = page.getByTestId('welcome');
     this.accountRows = page.getByTestId('account-row');
     this.transferRows = page.getByTestId('transfer-row');
-    this.newTransferLink = page.getByRole('link', { name: 'Nueva transferencia' });
+    this.newTransferLink = page.getByRole('link', { name: 'New transfer' });
+    this.assistantLink = page.getByRole('link', { name: 'Assistant' });
   }
 
   async goto() {

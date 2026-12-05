@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
-// Acceso de SOLO LECTURA a la base del banco demo para validar con SQL
-// lo que la API y la UI dicen. "Confía, pero verifica en la base".
+// READ-ONLY access to the demo bank's database, to verify with SQL
+// what the API and UI claim. "Trust, but verify in the database."
 export class BankDb {
   private db: DatabaseSync;
 
@@ -14,7 +14,7 @@ export class BankDb {
     return row.balance_cents;
   }
 
-  /** Asientos contables de una transferencia (doble partida: deben ser 2 y sumar 0). */
+  /** Ledger entries for one transfer (double entry: there must be 2 and they must sum to 0). */
   ledgerEntriesFor(transferId: number) {
     return this.db.prepare('SELECT account_id, amount_cents FROM ledger_entries WHERE transfer_id = ? ORDER BY amount_cents').all(transferId) as {
       account_id: number;
@@ -27,7 +27,7 @@ export class BankDb {
     return row.n;
   }
 
-  /** Transferencias cuyo libro contable NO cuadra. En un banco sano, esto devuelve 0 filas. */
+  /** Transfers whose ledger does NOT balance. In a healthy bank this returns 0 rows. */
   unbalancedTransfers() {
     return this.db
       .prepare(
@@ -39,7 +39,7 @@ export class BankDb {
       .all();
   }
 
-  /** Cuentas con saldo negativo (nunca debería pasar: lo impide la regla de negocio y un CHECK en la tabla). */
+  /** Accounts with a negative balance (must never happen: blocked by a business rule and a CHECK constraint). */
   accountsWithNegativeBalance() {
     return this.db.prepare('SELECT id, balance_cents FROM accounts WHERE balance_cents < 0').all();
   }

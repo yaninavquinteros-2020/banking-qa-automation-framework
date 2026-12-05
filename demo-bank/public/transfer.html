@@ -1,12 +1,12 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Demo Bank</title><link rel="stylesheet" href="/styles.css"><script src="/app.js"></script></head><body>
-<nav><a href="/dashboard" data-testid="nav-dashboard">Cuentas</a></nav>
-<h1>Nueva transferencia</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Demo Bank</title><link rel="stylesheet" href="/styles.css"><script src="/app.js"></script></head><body>
+<nav><a href="/dashboard" data-testid="nav-dashboard">Accounts</a></nav>
+<h1>New transfer</h1>
 <form id="transfer-form">
-  <label for="from">Cuenta origen</label><select id="from" name="from" data-testid="from-account"></select>
-  <label for="to">Cuenta destino</label><select id="to" name="to" data-testid="to-account"></select>
-  <label for="amount">Importe (EUR)</label><input id="amount" name="amount" type="number" step="0.01" data-testid="amount">
-  <label for="description">Concepto</label><input id="description" name="description" data-testid="description">
-  <button type="submit" data-testid="transfer-submit">Transferir</button>
+  <label for="from">From account</label><select id="from" name="from" data-testid="from-account"></select>
+  <label for="to">To account</label><select id="to" name="to" data-testid="to-account"></select>
+  <label for="amount">Amount (USD)</label><input id="amount" name="amount" type="number" step="0.01" data-testid="amount">
+  <label for="description">Memo</label><input id="description" name="description" data-testid="description">
+  <button type="submit" data-testid="transfer-submit">Transfer</button>
 </form>
 <div class="alert success" data-testid="transfer-success" role="status" hidden></div>
 <div class="alert error" data-testid="transfer-error" role="alert" hidden></div>

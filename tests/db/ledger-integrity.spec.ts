@@ -1,8 +1,8 @@
 import { test, expect } from '../../src/fixtures';
 
-// Tests de integridad de datos: verifican con SQL lo que la API afirma.
-test.describe('BD - Integridad contable', () => {
-  test('una transferencia genera exactamente un débito y un crédito que suman 0', async ({ api, customer, db }) => {
+// Data-integrity tests: verify with SQL what the API claims.
+test.describe('DB - Ledger integrity', () => {
+  test('a transfer creates exactly one debit and one credit that sum to 0', async ({ api, customer, db }) => {
     const [checking, savings] = customer.accountIds;
     const res = await api.createTransfer({ fromAccountId: checking, toAccountId: savings, amount: 42.1 });
     const { id } = await res.json();
@@ -13,25 +13,25 @@ test.describe('BD - Integridad contable', () => {
     ]);
   });
 
-  test('el saldo en BD coincide con el que devuelve la API (en centavos)', async ({ api, customer, db }) => {
+  test('the DB balance matches the API balance (stored in cents)', async ({ api, customer, db }) => {
     const [checking, savings] = customer.accountIds;
     await api.createTransfer({ fromAccountId: checking, toAccountId: savings, amount: 0.1 });
     await api.createTransfer({ fromAccountId: checking, toAccountId: savings, amount: 0.2 });
 
-    // 0.1 + 0.2 en float da 0.30000000000000004: guardar centavos evita ese error.
+    // In floating point 0.1 + 0.2 = 0.30000000000000004: storing cents avoids that error.
     expect(db.balanceCents(checking)).toBe(99970);
     expect(await api.balanceOf(checking)).toBe(999.7);
   });
 
-  test('una transferencia rechazada no deja rastros en la BD', async ({ api, customer, db }) => {
+  test('a rejected transfer leaves no trace in the DB', async ({ api, customer, db }) => {
     const [checking, savings] = customer.accountIds;
-    await api.createTransfer({ fromAccountId: checking, toAccountId: savings, amount: 5000 }); // saldo insuficiente
+    await api.createTransfer({ fromAccountId: checking, toAccountId: savings, amount: 5000 }); // insufficient funds
     expect(db.balanceCents(checking)).toBe(100000);
     expect(db.balanceCents(savings)).toBe(50000);
   });
 
-  test('invariante global: todo el libro contable cuadra y no hay saldos negativos', async ({ db }) => {
-    // Este test revisa TODA la base: si cualquier otro test o bug descuadró dinero, falla.
+  test('global invariant: the whole ledger balances and no balance is negative', async ({ db }) => {
+    // Checks the ENTIRE database: if any other test or bug unbalanced money, this fails.
     expect(db.unbalancedTransfers()).toEqual([]);
     expect(db.accountsWithNegativeBalance()).toEqual([]);
   });

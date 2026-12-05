@@ -5,18 +5,20 @@ import { BankDb } from '../db/bank-db';
 import { LoginPage } from '../pages/login-page';
 import { DashboardPage } from '../pages/dashboard-page';
 import { TransferPage } from '../pages/transfer-page';
+import { AssistantPage } from '../pages/assistant-page';
 
-// Fixtures: la "plataforma" que reutilizan todos los tests.
-// Un test pide lo que necesita por nombre ({ customer, api, db, ... }) y Playwright
-// se encarga de crearlo antes y limpiarlo después.
+// Fixtures: the "platform" every test reuses.
+// A test asks for what it needs by name ({ customer, api, db, ... }) and Playwright
+// creates it before the test and cleans it up afterwards.
 type Fixtures = {
-  customer: Customer; // cliente nuevo con 2 cuentas (1000 EUR y 500 EUR)
-  api: BankApi; // cliente de API ya autenticado como `customer`
-  db: BankDb; // acceso SQL de solo lectura
+  customer: Customer; // brand-new customer with 2 accounts ($1,000 checking, $500 savings)
+  api: BankApi; // API client already authenticated as `customer`
+  db: BankDb; // read-only SQL access
   loginPage: LoginPage;
   dashboardPage: DashboardPage;
   transferPage: TransferPage;
-  loggedInPage: DashboardPage; // navegador ya logueado como `customer`
+  assistantPage: AssistantPage;
+  loggedInPage: DashboardPage; // browser already signed in as `customer`
 };
 
 export const test = base.extend<Fixtures>({
@@ -27,7 +29,7 @@ export const test = base.extend<Fixtures>({
   api: async ({ request, customer }, use) => {
     const api = new BankApi(request);
     const res = await api.login(customer.username, customer.password);
-    expect(res.status(), 'login del cliente de prueba').toBe(200);
+    expect(res.status(), 'test customer login').toBe(200);
     await use(api);
   },
 
@@ -40,9 +42,10 @@ export const test = base.extend<Fixtures>({
   loginPage: async ({ page }, use) => use(new LoginPage(page)),
   dashboardPage: async ({ page }, use) => use(new DashboardPage(page)),
   transferPage: async ({ page }, use) => use(new TransferPage(page)),
+  assistantPage: async ({ page }, use) => use(new AssistantPage(page)),
 
-  // Login por API + inyección del token: más rápido y estable que loguearse por UI en cada test.
-  // El login por UI se prueba UNA vez en su propio spec.
+  // Sign in through the API and inject the token: faster and more stable than a UI login in every test.
+  // The UI login itself is tested ONCE, in its own spec.
   loggedInPage: async ({ page, request, customer }, use) => {
     const res = await request.post('/api/auth/login', { data: { username: customer.username, password: customer.password } });
     const { token, user } = await res.json();
