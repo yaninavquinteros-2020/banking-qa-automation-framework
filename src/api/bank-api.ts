@@ -47,6 +47,10 @@ export class BankApi {
     });
   }
 
+  askAssistant(message: string) {
+    return this.request.post('/api/assistant', { headers: this.headers(), data: { message }, timeout: 60_000 });
+  }
+
   async balanceOf(accountId: number): Promise<number> {
     const res = await this.getAccount(accountId);
     return ((await res.json()) as Account).balance;

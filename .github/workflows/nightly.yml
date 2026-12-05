@@ -20,3 +20,24 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ failure() }}
         with: { name: nightly-report, path: playwright-report/, retention-days: 7 }
+
+  # Evals con IA real (Claude). Solo corre si el repo tiene el secreto ANTHROPIC_API_KEY.
+  # Mide si un cambio de prompt o de modelo empeoró la seguridad o la calidad del asistente.
+  ai-evals-real-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+      - run: npm run test:eval:claude
+        if: ${{ env.ANTHROPIC_API_KEY != '' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && env.ANTHROPIC_API_KEY != '' }}
+        with: { name: ai-evals-report, path: playwright-report/, retention-days: 14 }

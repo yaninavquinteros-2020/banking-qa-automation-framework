@@ -27,6 +27,8 @@ export default defineConfig({
   projects: [
     { name: 'api', testMatch: /api\/.*\.spec\.ts/ },
     { name: 'db', testMatch: /db\/.*\.spec\.ts/ },
+    // Evals del asistente IA. En modo "claude" cada pregunta llama al modelo: más tiempo por test.
+    { name: 'ai-evals', testMatch: /ai\/.*\.spec\.ts/, timeout: 5 * 60_000 },
     {
       name: 'ui-chromium',
       testMatch: /ui\/.*\.spec\.ts/,

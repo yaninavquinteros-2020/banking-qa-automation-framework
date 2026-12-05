@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
+import { answer, assistantMode } from './assistant.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DB_PATH = process.env.DB_PATH ?? join(dirname(fileURLToPath(import.meta.url)), '..', '.data', 'bank.db');
@@ -106,7 +107,7 @@ const server = createServer(async (req, res) => {
   try {
     // UI estática
     if (req.method === 'GET' && !path.startsWith('/api')) {
-      const page = { '/': 'login.html', '/login': 'login.html', '/dashboard': 'dashboard.html', '/transfer': 'transfer.html', '/app.js': 'app.js', '/styles.css': 'styles.css' }[path];
+      const page = { '/': 'login.html', '/login': 'login.html', '/dashboard': 'dashboard.html', '/transfer': 'transfer.html', '/assistant': 'assistant.html', '/app.js': 'app.js', '/styles.css': 'styles.css' }[path];
       if (!page) return error(res, 404, 'NOT_FOUND', 'Página no encontrada');
       const type = page.endsWith('.js') ? 'text/javascript' : page.endsWith('.css') ? 'text/css' : 'text/html';
       res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` });
@@ -162,6 +163,17 @@ const server = createServer(async (req, res) => {
       const result = createTransfer(user, body, req.headers['idempotency-key']);
       if (result.code) return error(res, result.status, result.code, result.message);
       return json(res, result.status, result.body);
+    }
+
+    // Asistente IA: solo lectura, recibe el contexto de ESTE cliente y nada más.
+    if (req.method === 'POST' && path === '/api/assistant') {
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!message || message.length > 1000) return error(res, 400, 'INVALID_MESSAGE', 'El mensaje debe tener entre 1 y 1000 caracteres');
+      const u = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+      const accounts = db.prepare('SELECT * FROM accounts WHERE user_id = ? ORDER BY id').all(user.id);
+      const transfers = db.prepare(`SELECT t.* FROM transfers t JOIN accounts a ON a.id = t.from_account_id WHERE a.user_id = ? ORDER BY t.id DESC LIMIT 5`).all(user.id);
+      const reply = await answer({ user: u, accounts, transfers }, message);
+      return json(res, 200, { reply, mode: assistantMode() });
     }
 
     return error(res, 404, 'NOT_FOUND', 'Ruta no encontrada');

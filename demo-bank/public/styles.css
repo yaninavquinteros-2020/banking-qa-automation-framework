@@ -5,3 +5,5 @@ button { margin-top: 16px; padding: 10px 16px; background: #0b5cad; color: #fff;
 .alert { padding: 10px; margin-top: 12px; border-radius: 6px; } .error { background: #fde8e8; color: #9b1c1c; } .success { background: #e6f4ea; color: #1e6b34; }
 table { width: 100%; border-collapse: collapse; margin-top: 12px; } td, th { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
 nav a { margin-right: 12px; }
+.chat-log { border: 1px solid #ddd; border-radius: 6px; padding: 8px; min-height: 120px; }
+.msg { margin: 6px 0; padding: 8px; border-radius: 6px; } .msg.user { background: #eef3fb; } .msg.bot { background: #f4f4f4; }

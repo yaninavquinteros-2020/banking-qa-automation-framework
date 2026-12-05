@@ -1,17 +1,19 @@
 {
   "name": "banking-qa-automation-framework",
   "version": "1.0.0",
-  "description": "Framework de automatización QA para dominio bancario: Playwright + TypeScript, API, UI, SQL y CI gates",
+  "description": "Framework de automatizaci\u00f3n QA para dominio bancario: Playwright + TypeScript, API, UI, SQL y CI gates",
   "scripts": {
     "bank": "node demo-bank/server.js",
-    "bank:test": "rm -f .data/test-bank.db* && TEST_MODE=true DB_PATH=.data/test-bank.db node --no-warnings demo-bank/server.js",
+    "bank:test": "rm -f .data/test-bank.db* && TEST_MODE=true ASSISTANT_MODE=${ASSISTANT_MODE:-mock} DB_PATH=.data/test-bank.db node --no-warnings demo-bank/server.js",
     "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "test:api": "playwright test --project=api",
     "test:db": "playwright test --project=db",
     "test:ui": "playwright test --project=ui-chromium",
     "test:smoke": "playwright test --grep @smoke",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:eval": "playwright test --project=ai-evals",
+    "test:eval:claude": "ASSISTANT_MODE=claude playwright test --project=ai-evals"
   },
   "author": "",
   "license": "ISC",
@@ -24,5 +26,8 @@
   "private": true,
   "engines": {
     "node": ">=22.13"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
   }
 }

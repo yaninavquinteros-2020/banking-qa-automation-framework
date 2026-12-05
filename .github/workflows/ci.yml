@@ -27,7 +27,7 @@ jobs:
 
   # Gate 2: tests de API y BD (rápidos, sin navegador). Si fallan, no gastamos minutos en UI.
   api-db-tests:
-    name: Gate 2 · API + BD
+    name: Gate 2 · API + BD + Evals IA
     needs: static-checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -36,7 +36,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright test --project=api --project=db
+      # Las evals corren en modo simulado (gratis y deterministas). La versión con IA real está en nightly.yml.
+      - run: npx playwright test --project=api --project=db --project=ai-evals
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -85,7 +86,7 @@ jobs:
             echo ""
             echo "| Suite | Resultado |"
             echo "|---|---|"
-            echo "| API + BD | ${{ needs.api-db-tests.result }} |"
+            echo "| API + BD + Evals IA | ${{ needs.api-db-tests.result }} |"
             echo "| UI | ${{ needs.ui-tests.result }} |"
             echo ""
             echo "Los tests marcados como *flaky* aparecen en el reporte HTML (artefactos report-*)."

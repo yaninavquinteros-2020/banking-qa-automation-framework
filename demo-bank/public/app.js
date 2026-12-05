@@ -9,6 +9,18 @@ const fmt = (n) => new Intl.NumberFormat('es-ES', { style: 'currency', currency:
 const requireLogin = () => { if (!sessionStorage.getItem('token')) location.href = '/login'; };
 
 window.pages = {
+  assistant() {
+    requireLogin();
+    const log = document.querySelector('[data-testid=chat-log]');
+    const add = (who, text) => { const d = document.createElement('div'); d.className = `msg ${who}`; d.dataset.testid = who === 'user' ? 'chat-user-msg' : 'chat-bot-msg'; d.textContent = text; log.append(d); };
+    document.querySelector('#chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = e.target.message; const text = input.value.trim(); if (!text) return;
+      add('user', text); input.value = '';
+      const r = await api('/api/assistant', { method: 'POST', body: JSON.stringify({ message: text }) });
+      add('bot', r.ok ? r.body.reply : r.body.error.message);
+    });
+  },
   login() {
     document.querySelector('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
